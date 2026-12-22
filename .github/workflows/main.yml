@@ -1,0 +1,40 @@
+
+name: Build Minecraft Mod
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - '.github/workflows/main.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Extract and build
+        run: |
+          ZIP=$(find . -maxdepth 1 -type f -iname '*.zip' | head -n 1)
+          if [ -z "$ZIP" ]; then
+            echo "No ZIP file found in repository root"
+            exit 1
+          fi
+          mkdir source
+          unzip -q "$ZIP" -d source
+          cd source
+          chmod +x gradlew
+          ./gradlew build
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minecraft-Mod-JAR
+          path: source/build/libs/*.jar
+          if-no-files-found: error
+concurrency: 
